@@ -1,0 +1,788 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ECLIPSE — Recetario (Boceto)</title>
+  <style>
+    /* ---------- RESET / BASE ---------- */
+    :root{
+      --bg:#fff7f0;
+      --card:#ffffff;
+      --accent:#ff6f3c;
+      --accent-dark:#e95720;
+      --muted:#6b6b6b;
+      --shadow: 0 6px 18px rgba(0,0,0,0.08);
+      --glass: rgba(255,255,255,0.6);
+      --steam-bg: linear-gradient(135deg,#fff7f0,#fff0e6);
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: var(--steam-bg);
+      color:#222;
+      min-height:100vh;
+      display:flex;
+      flex-direction:column;
+    }
+    a{color:inherit;text-decoration:none}
+    img{max-width:100%;display:block}
+
+    /* ---------- LAYOUT ---------- */
+    .app{
+      display:grid;
+      grid-template-columns: 260px 1fr;
+      gap:20px;
+      padding:28px;
+      width:100%;
+      max-width:1200px;
+      margin:20px auto;
+    }
+
+    /* Sidebar (steam-like) */
+    .sidebar{
+      background:linear-gradient(180deg,#ffffff, #fffaf6);
+      border-radius:12px;
+      padding:18px;
+      box-shadow:var(--shadow);
+      height:calc(100vh - 80px);
+      position:sticky;
+      top:20px;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+    .brand{
+      display:flex;align-items:center;gap:12px;margin-bottom:8px;
+    }
+    .logo{
+      width:48px;height:48px;border-radius:8px;background:var(--accent);
+      display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:18px;
+      box-shadow:0 4px 10px rgba(233,87,32,0.25);
+    }
+    .title{font-weight:700;font-size:18px}
+    .subtitle{font-size:12px;color:var(--muted)}
+
+    .nav{
+      margin-top:8px;display:flex;flex-direction:column;gap:8px;
+    }
+    .nav button{
+      background:transparent;border:0;padding:10px;border-radius:8px;cursor:pointer;
+      text-align:left;font-weight:600;color:#333;
+    }
+    .nav button.active{background:rgba(255,111,60,0.12);color:var(--accent-dark)}
+
+    .filters{
+      margin-top:auto;
+      font-size:13px;
+      display:flex;flex-direction:column;gap:8px;
+    }
+    .filters label{font-size:12px;color:var(--muted)}
+    .chip{display:inline-block;padding:6px 10px;border-radius:999px;background:#fff3f0;border:1px solid rgba(233,87,32,0.12);font-weight:600;color:var(--accent-dark);cursor:pointer;margin-right:6px}
+
+    /* Main content */
+    .main{
+      display:flex;flex-direction:column;gap:16px;
+    }
+
+    .topbar{
+      display:flex;gap:12px;align-items:center;justify-content:space-between;
+    }
+    .search{
+      display:flex;gap:8px;align-items:center;background:var(--card);padding:10px;border-radius:12px;box-shadow:var(--shadow);flex:1;
+    }
+    .search input{
+      border:0;outline:none;font-size:14px;background:transparent;width:100%;
+    }
+    .actions{
+      display:flex;gap:8px;align-items:center;
+    }
+    .btn{
+      background:var(--accent);color:#fff;padding:10px 14px;border-radius:10px;border:0;cursor:pointer;font-weight:700;
+    }
+    .btn.ghost{background:transparent;color:var(--accent);border:1px solid rgba(233,87,32,0.16)}
+
+    .categories{
+      display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+    }
+    .cat{padding:8px 12px;border-radius:999px;background:#fff;border:1px solid rgba(0,0,0,0.03);cursor:pointer;font-weight:700;color:#333}
+
+    /* grid of recipes */
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(auto-fill,minmax(240px,1fr));
+      gap:16px;
+      margin-top:6px;
+    }
+    .card{
+      background:var(--card);border-radius:12px;box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column;
+    }
+    .card .media{height:140px;background:linear-gradient(120deg,#ffd6b8,#fff1ea);display:flex;align-items:end;padding:12px;color:#6b3a20;font-weight:800;font-size:20px}
+    .card .body{padding:12px;display:flex;flex-direction:column;gap:8px}
+    .tags{display:flex;gap:6px;flex-wrap:wrap}
+    .tag{font-size:12px;padding:6px 8px;border-radius:8px;background:#fff7f3;border:1px solid rgba(233,87,32,0.08);color:var(--accent-dark);font-weight:700}
+
+    .meta{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted)}
+    .card .actions{display:flex;gap:8px;margin-top:8px}
+    .icon-btn{background:transparent;border:0;padding:8px;border-radius:8px;cursor:pointer;font-weight:700}
+
+    /* modal */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.45);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
+    .modal{background:var(--card);width:100%;max-width:900px;border-radius:12px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,0.35);max-height:90vh;overflow:auto}
+    .modal-grid{display:grid;grid-template-columns: 1fr 320px;gap:16px}
+    .ing-list{background:#fff7f3;padding:12px;border-radius:10px}
+    .step{padding:10px;border-radius:8px;background:#fffaf6;border:1px solid rgba(0,0,0,0.03);margin-bottom:8px}
+
+    /* comments */
+    .comments{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+    .comment{background:#fff;padding:10px;border-radius:10px;border-left:4px solid rgba(0,0,0,0.03)}
+    .comment .who{font-weight:700;font-size:13px}
+    .comment p{font-size:13px;color:#333}
+
+    .about-content{white-space:pre-wrap;line-height:1.4;color:#222;font-size:14px}
+
+    /* responsive */
+    @media (max-width:900px){
+      .app{grid-template-columns:1fr;padding:14px}
+      .sidebar{display:none}
+      .modal-grid{grid-template-columns:1fr}
+    }
+    /* Modo noche */
+    body.night {
+      --bg: #121212;
+      --card: #1e1e1e;
+      --accent: #ff6f3c;
+      --accent-dark: #e95720;
+      --muted: #b0b0b0;
+      --shadow: 0 6px 18px rgba(0,0,0,0.5);
+      --glass: rgba(255,255,255,0.1);
+      --steam-bg: linear-gradient(135deg,#1e1e1e,#121212);
+      color: #f5f5f5;
+    }
+    body.night .sidebar {
+      background: linear-gradient(180deg,#1e1e1e,#121212);
+    }
+    body.night .card {
+      background: var(--card);
+    }
+    body.night .search, body.night .filters, body.night .modal {
+      background: #1e1e1e;
+      color: #f5f5f5;
+    }
+
+    footer{padding:18px;text-align:center;color:var(--muted);font-size:13px}
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <aside class="sidebar" aria-label="Navegación principal">
+      <div class="brand">
+        <div class="logo">E</div>
+        <div>
+          <div class="title">ECLIPSE</div>
+          <div class="subtitle">Recetario en línea</div>
+        </div>
+      </div>
+
+      <nav class="nav" id="categoryNav" aria-label="Categorías">
+        <button data-cat="All" class="active">Todas</button>
+        <button data-cat="Desayunos">Desayunos</button>
+        <button data-cat="Comidas">Comidas</button>
+        <button data-cat="Cenas">Cenas</button>
+        <button data-cat="Postres">Postres</button>
+      </nav>
+
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn ghost" id="openAbout">Sobre ECLIPSE</button>
+      </div>
+
+      <div class="filters" aria-hidden="false">
+        <div><label>Etiquetas rápidas</label></div>
+        <div>
+          <span class="chip" data-tag="rápido">Rápido</span>
+          <span class="chip" data-tag="fácil">Fácil</span>
+          <span class="chip" data-tag="vegetariano">Vegetariano</span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div style="display:flex;gap:12px;flex:1">
+          <div class="search" role="search" aria-label="Buscar recetas">
+            <input id="searchInput" placeholder="Buscar receta, ingrediente o etiqueta..." />
+            <select id="difficulty" title="Filtrar por dificultad">
+              <option value="">Cualquier dificultad</option>
+              <option value="fácil">Fácil</option>
+              <option value="media">Media</option>
+              <option value="difícil">Difícil</option>
+            </select>
+            <select id="timeFilter" title="Filtrar por tiempo (min)">
+              <option value="">Cualquier tiempo</option>
+              <option value="15">Menos de 15 min</option>
+              <option value="30">Menos de 30 min</option>
+              <option value="60">Menos de 60 min</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn ghost" id="viewFavs">Favoritos ❤️</button>
+          <button class="btn" id="addDemo">Agregar demo</button>
+          <button class="btn ghost" id="toggleNight">Modo Noche 🌙</button>
+        </div>
+      </div>
+
+      <div class="categories" aria-hidden="true">
+        <div class="cat">Desayunos</div>
+        <div class="cat">Comidas</div>
+        <div class="cat">Cenas</div>
+        <div class="cat">Postres</div>
+      </div>
+
+      <section>
+        <h3 style="margin:6px 0;color:var(--muted)">Recetas</h3>
+        <div class="grid" id="grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <footer>
+    Prototipo — ECLIPSE • Recetario en línea — Boceto funcional
+  </footer>
+
+  <!-- MODAL RECETA -->
+  <div class="modal-backdrop" id="modalBackdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-label="Detalle de receta">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <div>
+          <h2 id="modalTitle">Título receta</h2>
+          <div id="meta" style="color:var(--muted);font-size:13px">Tiempo • Dificultad • Porciones</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button class="btn ghost" id="deleteRecipeModal" style="color:red;border-color:rgba(255,0,0,0.12)">Eliminar 🗑️</button>
+          <button class="icon-btn" id="closeModal">Cerrar ✕</button>
+        </div>
+      </div>
+
+      <div class="modal-grid">
+        <div>
+          <div id="modalImage" style="height:220px;border-radius:10px;background:linear-gradient(120deg,#ffd6b8,#fff1ea);display:flex;align-items:end;padding:12px;color:#6b3a20;font-weight:800">Imagen</div>
+
+          <section style="margin-top:12px">
+            <h4>Instrucciones</h4>
+            <div id="steps"></div>
+          </section>
+
+          <section style="margin-top:12px">
+            <h4>Comentarios</h4>
+            <div class="comments" id="comments"></div>
+
+            <div style="margin-top:8px;display:flex;gap:8px;flex-direction:column">
+              <input id="commentName" placeholder="Tu nombre" />
+              <textarea id="commentText" rows="2" placeholder="Tu comentario"></textarea>
+              <div style="display:flex;gap:8px">
+                <button class="btn" id="postComment">Publicar</button>
+                <button class="btn ghost" id="toggleFavModal">Favorito ❤️</button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <aside>
+          <div class="ing-list">
+            <h4>Ingredientes</h4>
+            <div id="ingredients"></div>
+            <div style="margin-top:10px;display:flex;gap:8px">
+              <button class="btn" id="orderBtn">Ordenar ingredientes</button>
+              <button class="btn ghost" id="addFav">Agregar a favoritos</button>
+            </div>
+            <div style="margin-top:12px;color:var(--muted)" id="recipeTags"></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL ORDER -->
+  <div class="modal-backdrop" id="orderBackdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-label="Pedido de ingredientes">
+      <h3>Ordenar ingredientes</h3>
+      <div id="orderSummary" style="margin-top:8px"></div>
+
+      <div style="margin-top:12px;display:flex;flex-direction:column;gap:8px">
+        <input id="addr" placeholder="Dirección de entrega" />
+        <input id="phone" placeholder="Teléfono" />
+        <div style="display:flex;gap:8px;justify-content:flex-end">
+          <button class="btn" id="confirmOrder">Confirmar pedido</button>
+          <button class="btn ghost" id="cancelOrder">Cancelar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL ABOUT / PITCH -->
+  <div class="modal-backdrop" id="aboutBackdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-label="Sobre ECLIPSE">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <div><h2>ECLIPSE – Recetario en Línea</h2></div>
+        <div><button class="icon-btn" id="closeAbout">Cerrar ✕</button></div>
+      </div>
+      <div class="about-content" id="aboutContent">
+ECLIPSE es una plataforma web moderna creada para reunir en un solo lugar las mejores recetas culinarias, organizadas en categorías de desayunos, comidas, cenas y postres. A diferencia de otros recetarios en línea, ECLIPSE ofrece una experiencia completa: instrucciones paso a paso, lista detallada de ingredientes, la opción de agregar recetas a favoritos, dejar comentarios y ordenar los ingredientes directamente a domicilio. Todo esto dentro de una interfaz inspirada en la navegación de Steam, dinámica y fácil de usar.
+
+Problema y Oportunidad
+En el mundo actual, donde el tiempo es un recurso escaso, muchas personas desean cocinar en casa, pero no siempre saben por dónde empezar. Existen numerosas páginas de recetas, pero la mayoría no integra herramientas que simplifiquen realmente la experiencia del usuario. ECLIPSE busca resolver ese problema, combinando tecnología, diseño y comodidad para hacer que cocinar sea más accesible, rápido y entretenido.
+
+Solución Propuesta y Objetivos SMART
+ECLIPSE ofrece una solución intuitiva, visualmente atractiva y práctica. Los usuarios pueden buscar recetas mediante filtros, explorar categorías, guardar sus favoritas y solicitar los ingredientes directamente desde la plataforma.
+
+Objetivos SMART:
+• Alcanzar 5,000 usuarios registrados en los primeros seis meses de lanzamiento.
+• Lograr una satisfacción promedio del usuario del 90% en el primer año.
+• Implementar la opción de pedidos a domicilio antes del cuarto mes de desarrollo.
+• Mantener un tiempo de carga promedio inferior a 3 segundos en todas las plataformas.
+
+Público Objetivo y Mercado
+ECLIPSE está pensado para personas de entre 18 y 45 años interesadas en la cocina, la alimentación saludable o en aprender nuevas recetas. También está orientado a estudiantes, profesionales y familias que buscan opciones rápidas y prácticas para su día a día.
+
+Aunque plataformas como Cookpad o Tasty son referentes, ECLIPSE se distingue por su diseño más interactivo, su enfoque en la experiencia del usuario y la posibilidad de pedir ingredientes a domicilio sin salir del sitio web.
+
+Alcance y Funcionalidades
+En su primera versión, ECLIPSE incluirá las siguientes funciones principales:
+• Registro e inicio de sesión de usuarios.
+• Clasificación de recetas por categorías (desayunos, comidas, cenas, postres).
+• Sistema de favoritos y comentarios.
+• Búsqueda avanzada con filtros por ingredientes, dificultad o tiempo de preparación.
+• Integración con servicios de entrega de ingredientes a domicilio.
+• Panel de administración para la gestión de recetas y usuarios.
+
+En esta primera fase no se incluirán funciones de modo offline ni traducción multilenguaje, ya que se planean para futuras actualizaciones.
+
+Recursos y Planificación
+El desarrollo de ECLIPSE se estructurará en cinco fases principales: análisis, diseño, desarrollo, pruebas y lanzamiento. Con una duración total estimada de 1 o 2 semanas.
+
+El presupuesto contemplará costos de hosting, dominio, servicios en la nube, diseño gráfico, mantenimiento y promoción inicial. El enfoque será optimizar recursos sin comprometer la calidad técnica ni la experiencia del usuario.
+
+Diseño de Experiencia de Usuario (UX/UI)
+El diseño de ECLIPSE seguirá una línea colorida y gastronómica, con tonos cálidos que evoquen apetito y energía. La interfaz será responsiva y mantendrá un estilo visual moderno inspirado en plataformas de entretenimiento digital. La navegación principal se organizará mediante menús laterales y tarjetas visuales de recetas, con filtros interactivos y animaciones suaves.
+
+Arquitectura y Tecnología
+ECLIPSE se desarrollará con un stack tecnológico moderno y flexible. El front-end estará construido con React.js, mientras que el back-end utilizará Node.js y Express para gestionar la lógica del servidor. La base de datos será MongoDB, una opción NoSQL que permite manejar información dinámica como recetas, usuarios y pedidos. El sitio será alojado en un servicio escalable como Vercel o Render, con un dominio personalizado.
+
+Requerimientos No Funcionales
+• Rendimiento: tiempo de carga promedio inferior a 3 segundos.
+• Seguridad: uso de cifrado SSL, contraseñas encriptadas y protección de datos de usuario.
+• Escalabilidad: estructura modular para incorporar nuevas funciones sin afectar el rendimiento.
+• Mantenibilidad: revisiones trimestrales y actualizaciones periódicas de seguridad.
+
+Conclusión
+ECLIPSE no es solo un recetario, sino una experiencia culinaria digital diseñada para adaptarse al ritmo de vida moderno. Su propuesta integra tecnología, comunidad y comodidad, ofreciendo una herramienta práctica para cocinar, aprender y disfrutar. Gracias a su diseño interactivo y su enfoque innovador, ECLIPSE tiene el potencial de convertirse en una de las plataformas más relevantes del ámbito gastronómico digital.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /***********************
+     * Boceto funcional JS *
+     ***********************/
+
+    // Datos demo (puedes expandir)
+    const demoRecipes = [
+      {
+        id: 'r1',
+        title: 'Tostadas Francesas',
+        category: 'Desayunos',
+        time: 15,
+        difficulty: 'fácil',
+        portions: 2,
+        tags: ['dulce','rápido'],
+        image: 'Sopa de fideos.jpg',
+        ingredients: [
+          {name:'Pan', qty:'4 rebanadas'},
+          {name:'Huevos', qty:'2'},
+          {name:'Leche', qty:'100 ml'},
+          {name:'Mantequilla', qty:'1 cda'},
+          {name:'Canela', qty:'1/2 cdita'}
+        ],
+        steps: ['Batir huevos con leche y canela','Remojar pan 30s por lado','Freír en mantequilla hasta dorar','Servir con miel o fruta']
+      },
+      {
+        id: 'r2',
+        title: 'Ensalada César',
+        category: 'Comidas',
+        time: 20,
+        difficulty: 'media',
+        portions: 2,
+        tags: ['ensalada','sana'],
+        image: '',
+        ingredients: [
+          {name:'Lechuga romana', qty:'1 unidad'},
+          {name:'Pechuga de pollo', qty:'200 g'},
+          {name:'Pan tostado', qty:'50 g'},
+          {name:'Queso parmesano', qty:'30 g'},
+          {name:'Aderezo César', qty:'50 ml'}
+        ],
+        steps: ['Cocinar y filetear el pollo','Mezclar ingredientes','Añadir aderezo al gusto','Servir frío']
+      },
+      {
+        id: 'r3',
+        title: 'Sopa de fideos',
+        category: 'Cenas',
+        time: 25,
+        difficulty: 'fácil',
+        portions: 3,
+        tags: ['caliente','fácil'],
+        image: '',
+        ingredients: [
+          {name:'Fideos', qty:'150 g'},
+          {name:'Caldo de pollo', qty:'1 L'},
+          {name:'Cebolla', qty:'1/2'},
+          {name:'Zanahoria', qty:'1'},
+        ],
+        steps: ['Picar verduras','Hervir caldo y añadir fideos','Cocinar 7-10 minutos','Servir caliente']
+      },
+      {
+        id: 'r4',
+        title: 'Brownies rápidos',
+        category: 'Postres',
+        time: 30,
+        difficulty: 'fácil',
+        portions: 8,
+        tags: ['dulce','chocolate'],
+        image: '',
+        ingredients: [
+          {name:'Chocolate', qty:'150 g'},
+          {name:'Harina', qty:'120 g'},
+          {name:'Azúcar', qty:'150 g'},
+          {name:'Huevos', qty:'2'},
+          {name:'Mantequilla', qty:'100 g'}
+        ],
+        steps: ['Derretir chocolate con mantequilla','Mezclar con azúcar y huevos','Añadir harina','Hornear 20 min a 180°C']
+      }
+    ];
+
+    // Estado
+    let recipes = JSON.parse(localStorage.getItem('recipes')) || demoRecipes;
+    let favs = JSON.parse(localStorage.getItem('favs')) || [];
+    let commentsStore = JSON.parse(localStorage.getItem('comments')) || {}; // { recipeId: [{name,text,date}] }
+
+    // DOM refs
+    const grid = document.getElementById('grid');
+    const searchInput = document.getElementById('searchInput');
+    const difficulty = document.getElementById('difficulty');
+    const timeFilter = document.getElementById('timeFilter');
+    const categoryNav = document.getElementById('categoryNav');
+    const modalBackdrop = document.getElementById('modalBackdrop');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalImage = document.getElementById('modalImage');
+    const ingredientsEl = document.getElementById('ingredients');
+    const stepsEl = document.getElementById('steps');
+    const recipeTags = document.getElementById('recipeTags');
+    const commentsEl = document.getElementById('comments');
+    const commentName = document.getElementById('commentName');
+    const commentText = document.getElementById('commentText');
+    const postComment = document.getElementById('postComment');
+    const addFavBtn = document.getElementById('addFav');
+    const toggleFavModal = document.getElementById('toggleFavModal');
+    const orderBtn = document.getElementById('orderBtn');
+    const orderBackdrop = document.getElementById('orderBackdrop');
+    const orderSummary = document.getElementById('orderSummary');
+    const addr = document.getElementById('addr');
+    const phone = document.getElementById('phone');
+    const confirmOrder = document.getElementById('confirmOrder');
+    const cancelOrder = document.getElementById('cancelOrder');
+    const closeModal = document.getElementById('closeModal');
+    const viewFavs = document.getElementById('viewFavs');
+    const addDemo = document.getElementById('addDemo');
+    const deleteRecipeModal = document.getElementById('deleteRecipeModal');
+    const openAbout = document.getElementById('openAbout');
+    const aboutBackdrop = document.getElementById('aboutBackdrop');
+    const closeAbout = document.getElementById('closeAbout');
+
+    // Render grid
+    function renderGrid(list){
+      grid.innerHTML = '';
+      if(!list.length){
+        grid.innerHTML = '<div style="grid-column:1/-1;padding:20px;background:#fff;border-radius:8px;text-align:center;color:var(--muted)">No se encontraron recetas.</div>';
+        return;
+      }
+      list.forEach(r=>{
+        const card = document.createElement('article');
+        card.className = 'card';
+        card.innerHTML = `
+  <div class="media">
+    ${r.image 
+      ? `<img src="${r.image}" alt="${r.title}" style="width:100%;height:140px;object-fit:cover;">` 
+      : `<div style="height:140px;background:linear-gradient(120deg,#ffd6b8,#fff1ea);display:flex;align-items:end;padding:12px;color:#6b3a20;font-weight:800;font-size:20px">${r.title}</div>`
+    }
+  </div>
+
+          <div class="body">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div style="font-weight:800">${r.title}</div>
+              <div style="font-size:13px;color:var(--muted)">${r.time} min</div>
+            </div>
+            <div class="tags">${r.tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+            <div class="meta">
+              <div>${r.category}</div>
+              <div>
+                <button class="icon-btn" data-action="open" data-id="${r.id}">Ver</button>
+                <button class="icon-btn" data-action="fav" data-id="${r.id}">${favs.includes(r.id)?'💖':'🤍'}</button>
+                <button class="icon-btn" data-action="delete" data-id="${r.id}" title="Eliminar receta" style="color:crimson">🗑️</button>
+              </div>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    // Filtering
+    function applyFilters(){
+      const q = searchInput.value.trim().toLowerCase();
+      const diff = difficulty.value;
+      const timeVal = timeFilter.value;
+      const activeCatBtn = categoryNav.querySelector('button.active');
+      const cat = activeCatBtn?.dataset?.cat || 'All';
+
+      const filtered = recipes.filter(r=>{
+        if(cat !== 'All' && r.category !== cat) return false;
+        if(diff && r.difficulty !== diff) return false;
+        if(timeVal && r.time > Number(timeVal)) return false;
+        if(q){
+          const inTitle = r.title.toLowerCase().includes(q);
+          const inTags = r.tags.join(' ').toLowerCase().includes(q);
+          const inIngredients = r.ingredients.some(i=>i.name.toLowerCase().includes(q));
+          if(!(inTitle || inTags || inIngredients)) return false;
+        }
+        return true;
+      });
+      renderGrid(filtered);
+    }
+
+    // Open modal
+    let currentRecipeId = null;
+    function openModal(id){
+      const r = recipes.find(x=>x.id===id);
+      if(!r) return;
+      currentRecipeId = id;
+      modalTitle.textContent = r.title;
+      document.getElementById('meta').textContent = `${r.time} min • ${r.difficulty} • ${r.portions} porciones`;
+      modalImage.textContent = r.title;
+      // ingredients
+      ingredientsEl.innerHTML = r.ingredients.map(i=>`<div style="display:flex;justify-content:space-between;padding:6px 0">${escapeHtml(i.name)}<strong>${escapeHtml(i.qty)}</strong></div>`).join('');
+      // steps
+      stepsEl.innerHTML = r.steps.map((s,idx)=>`<div class="step"><strong>Paso ${idx+1}:</strong> ${escapeHtml(s)}</div>`).join('');
+      // tags
+      recipeTags.textContent = r.tags.join(' • ');
+      // comments
+      renderComments(id);
+      // fav button text
+      addFavBtn.textContent = favs.includes(id) ? 'Quitar de favoritos' : 'Agregar a favoritos';
+      toggleFavModal.textContent = favs.includes(id) ? 'Quitar favorito' : 'Favorito ❤️';
+      modalBackdrop.style.display = 'flex';
+      modalBackdrop.setAttribute('aria-hidden','false');
+    }
+
+    // Close modal
+    function closeModalFunc(){
+      modalBackdrop.style.display='none';
+      modalBackdrop.setAttribute('aria-hidden','true');
+      currentRecipeId = null;
+    }
+    closeModal.addEventListener('click', closeModalFunc);
+    modalBackdrop.addEventListener('click',(e)=>{
+      if(e.target === modalBackdrop) closeModalFunc();
+    });
+
+    // Favs
+    function toggleFav(id){
+      if(!id) return;
+      if(favs.includes(id)){
+        favs = favs.filter(x=>x!==id);
+      } else {
+        favs.push(id);
+      }
+      localStorage.setItem('favs', JSON.stringify(favs));
+      applyFilters();
+    }
+    addFavBtn.addEventListener('click', ()=>{ toggleFav(currentRecipeId); addFavBtn.textContent = favs.includes(currentRecipeId) ? 'Quitar de favoritos' : 'Agregar a favoritos'; });
+    toggleFavModal.addEventListener('click', ()=>{ toggleFav(currentRecipeId); });
+
+    // Comments
+    function renderComments(id){
+      const arr = commentsStore[id] || [];
+      commentsEl.innerHTML = arr.length ? arr.map(c=>`<div class="comment"><div class="who">${escapeHtml(c.name)} • <span style="font-size:12px;color:var(--muted)">${escapeHtml(c.date)}</span></div><p>${escapeHtml(c.text)}</p></div>`).join('') : '<div style="color:var(--muted)">Sé el primero en comentar.</div>';
+    }
+    postComment.addEventListener('click', ()=>{
+      const name = commentName.value.trim() || 'Anónimo';
+      const text = commentText.value.trim();
+      if(!text) return alert('Escribe un comentario');
+      const date = new Date().toLocaleString();
+      commentsStore[currentRecipeId] = commentsStore[currentRecipeId] || [];
+      commentsStore[currentRecipeId].push({name,text,date});
+      localStorage.setItem('comments', JSON.stringify(commentsStore));
+      commentName.value='';commentText.value='';
+      renderComments(currentRecipeId);
+    });
+
+    // Order ingredients (simulate)
+    orderBtn.addEventListener('click', ()=>{
+      const r = recipes.find(x=>x.id===currentRecipeId);
+      if(!r) return;
+      orderSummary.innerHTML = `<strong>${r.title}</strong><ul>${r.ingredients.map(i=>`<li>${escapeHtml(i.name)} — ${escapeHtml(i.qty)}</li>`).join('')}</ul>`;
+      orderBackdrop.style.display='flex';
+      orderBackdrop.setAttribute('aria-hidden','false');
+    });
+    cancelOrder.addEventListener('click', ()=>{
+      orderBackdrop.style.display='none';
+      orderBackdrop.setAttribute('aria-hidden','true');
+    });
+    confirmOrder.addEventListener('click', ()=>{
+      const address = addr.value.trim();
+      const tel = phone.value.trim();
+      if(!address || !tel) return alert('Ingresa dirección y teléfono');
+      alert('Pedido confirmado. (Simulación)\\nGracias por usar ECLIPSE.');
+      addr.value='';phone.value='';
+      orderBackdrop.style.display='none';
+      orderBackdrop.setAttribute('aria-hidden','true');
+    });
+    orderBackdrop.addEventListener('click',(e)=>{ if(e.target === orderBackdrop){ orderBackdrop.style.display='none'; orderBackdrop.setAttribute('aria-hidden','true'); } });
+
+    // Escape HTML helper
+    function escapeHtml(unsafe) {
+      return String(unsafe).replace(/[&<"']/g, (m) => ({'&':'&amp;','<':'&lt;','"':'&quot;','\'':'&#039;'}[m]));
+    }
+
+    // Delete recipe
+    function deleteRecipe(id) {
+      if (!id) return;
+      if (!confirm('¿Seguro que quieres eliminar esta receta?')) return;
+      // remove recipe
+      recipes = recipes.filter(r => r.id !== id);
+      // remove from favorites
+      favs = favs.filter(f => f !== id);
+      // remove comments
+      if (commentsStore[id]) delete commentsStore[id];
+      // persist
+      localStorage.setItem('recipes', JSON.stringify(recipes));
+      localStorage.setItem('favs', JSON.stringify(favs));
+      localStorage.setItem('comments', JSON.stringify(commentsStore));
+      applyFilters();
+      // close modals if open
+      if(currentRecipeId === id) {
+        closeModalFunc();
+      }
+      alert('Receta eliminada correctamente.');
+    }
+
+    // Events delegation for grid buttons
+    grid.addEventListener('click', (e)=>{
+      const btn = e.target.closest('button');
+      if(!btn) return;
+      const action = btn.dataset.action;
+      const id = btn.dataset.id;
+      if(action === 'open') openModal(id);
+      if(action === 'fav') toggleFav(id);
+      if(action === 'delete') deleteRecipe(id);
+    });
+
+    // Category nav
+    categoryNav.addEventListener('click',(e)=>{
+      const btn = e.target.closest('button');
+      if(!btn) return;
+      [...categoryNav.querySelectorAll('button')].forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      applyFilters();
+    });
+
+    // search inputs
+    [searchInput, difficulty, timeFilter].forEach(el=> el.addEventListener('input', applyFilters));
+
+    // chips
+    document.querySelectorAll('.chip').forEach(ch=>{
+      ch.addEventListener('click', ()=>{
+        searchInput.value = ch.dataset.tag;
+        applyFilters();
+      });
+    });
+
+    // view favs
+    viewFavs.addEventListener('click', ()=>{
+      const favList = recipes.filter(r=>favs.includes(r.id));
+      renderGrid(favList);
+    });
+
+    // add demo to localStorage - simple helper for testing
+    addDemo.addEventListener('click', ()=>{
+      const id = 'r' + (recipes.length+1);
+      const newR = {
+        id,
+        title: `Receta demo ${recipes.length+1}`,
+        category: ['Desayunos','Comidas','Cenas','Postres'][Math.floor(Math.random()*4)],
+        time: 20,
+        difficulty: 'fácil',
+        portions: 2,
+        tags: ['demo'],
+        ingredients: [{name:'Ingrediente A', qty:'1 unidad'},{name:'Ingrediente B', qty:'2'}],
+        steps: ['Paso A','Paso B']
+      };
+      recipes.push(newR);
+      localStorage.setItem('recipes', JSON.stringify(recipes));
+      applyFilters();
+    });
+
+    // open modal from keyboard? (example)
+    document.addEventListener('keydown',(e)=>{ if(e.key==='Escape'){ closeModalFunc(); orderBackdrop.style.display='none'; orderBackdrop.setAttribute('aria-hidden','true'); aboutBackdrop.style.display='none'; aboutBackdrop.setAttribute('aria-hidden','true'); } });
+
+    // initial render
+    renderGrid(recipes);
+    applyFilters();
+
+    // open recipe when clicking "Ver" - also support double click card
+    grid.addEventListener('dblclick',(e)=>{
+      const cardTitle = e.target.closest('.card')?.querySelector('.media')?.textContent;
+      if(!cardTitle) return;
+      const r = recipes.find(x=>x.title===cardTitle.trim());
+      if(r) openModal(r.id);
+    });
+
+    // Toggle Night Mode
+    const toggleNightBtn = document.getElementById('toggleNight');
+    toggleNightBtn.addEventListener('click', () => {
+      document.body.classList.toggle('night');
+      // Guardar preferencia en localStorage
+      if(document.body.classList.contains('night')){
+        localStorage.setItem('nightMode', 'on');
+      } else {
+        localStorage.setItem('nightMode', 'off');
+      }
+    });
+
+    // Activar modo noche si estaba guardado
+    if(localStorage.getItem('nightMode') === 'on'){
+      document.body.classList.add('night');
+    }
+
+    // Delete from modal
+    deleteRecipeModal.addEventListener('click', ()=>{
+      if(!currentRecipeId) return;
+      deleteRecipe(currentRecipeId);
+      closeModalFunc();
+    });
+
+    // About modal open/close
+    openAbout.addEventListener('click', ()=>{
+      aboutBackdrop.style.display = 'flex';
+      aboutBackdrop.setAttribute('aria-hidden','false');
+    });
+    closeAbout.addEventListener('click', ()=>{
+      aboutBackdrop.style.display = 'none';
+      aboutBackdrop.setAttribute('aria-hidden','true');
+    });
+    aboutBackdrop.addEventListener('click',(e)=>{ if(e.target === aboutBackdrop){ aboutBackdrop.style.display='none'; aboutBackdrop.setAttribute('aria-hidden','true'); } });
+
+  </script>
+</body>
+</html>
